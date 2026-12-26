@@ -1,0 +1,22 @@
+{
+  "name": "zenith-provider-template",
+  "version": "0.1.0",
+  "description": "Zenith Media Player TypeScript Provider Template",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && zenith-sdk build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "package": "npm run build && zenith-sdk package --out dist",
+    "verify": "zenith-sdk verify dist"
+  },
+  "dependencies": {
+    "@zenith-anime/sdk": "file:../sdk-ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

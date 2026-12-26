@@ -1,0 +1,34 @@
+{
+  "id": "template_provider",
+  "name": "Template Provider",
+  "version": "0.1.0",
+  "sdkVersion": "0.1.0",
+  "packageFormat": "zpk",
+  "moduleApiVersion": "1.0.0",
+  "entrypoint": "index.js",
+  "author": "Zenith Community",
+  "description": "Starter template provider demonstrating catalog search and stream resolution.",
+  "capabilities": [
+    "CATALOG",
+    "MEDIA_SOURCE"
+  ],
+  "hosts": [
+    "api.example.com",
+    "*.example.com"
+  ],
+  "entry": {
+    "js": "index.js"
+  },
+  "settings": "settings.json",
+  "icon": "icon.png",
+  "i18n": {
+    "ru": {
+      "name": "Шаблонный провайдер",
+      "description": "Шаблон провайдера с поиском по каталогу и получением видеопотока"
+    },
+    "en": {
+      "name": "Template Provider",
+      "description": "Starter template provider demonstrating catalog search and stream resolution"
+    }
+  }
+}
