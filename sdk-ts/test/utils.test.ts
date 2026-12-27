@@ -8,12 +8,14 @@ import {
   classifyTranslationType,
   cleanForSearch,
   cleanText,
+  createTtlCache,
   decodeWindows1251,
   detectQuality,
   extractBalancedJson,
   extractInfoHashFromMagnet,
   extractQueryCandidates,
   fetchWithMirrors,
+  formatHttpError,
   getExternalId,
   getNumericExternalId,
   mergeCookies,
@@ -205,5 +207,52 @@ describe("SDK utils", () => {
     const payload = 'prefix:[{"title":"Show [ТВ-1]","url":"https://a.example/x"}]trailing';
     const extracted = extractBalancedJson<Array<{ title: string }>>(payload, payload.indexOf("["));
     expect(extracted?.value).toEqual([{ title: "Show [ТВ-1]", url: "https://a.example/x" }]);
+  });
+
+  it("formats broker errors with underlying detail instead of misleading HTTP status", async () => {
+    const brokerRes = {
+      status: 500,
+      statusText: "Provider URL host is not declared",
+      brokerError: true,
+      headers: new Map([["x-zenith-broker-error", "true"]]),
+      text: async () => "Provider URL host is not declared: connectmagix.com",
+    };
+    expect(await formatHttpError(brokerRes, "AniType")).toBe(
+      "AniType: Provider URL host is not declared: connectmagix.com"
+    );
+
+    const httpRes = {
+      status: 403,
+      statusText: "Forbidden",
+      brokerError: false,
+      headers: new Map<string, string>(),
+      text: async () => "<html>blocked</html>",
+    };
+    expect(await formatHttpError(httpRes, "HDRezka")).toBe("HDRezka: HTTP 403 (Forbidden)");
+  });
+
+  it("caches values and deduplicates concurrent in-flight loads in createTtlCache", async () => {
+    const cache = createTtlCache<string>({ ttlMs: 1000, maxSize: 2 });
+    let calls = 0;
+    const loader = async () => {
+      calls++;
+      await new Promise((r) => setTimeout(r, 10));
+      return `value-${calls}`;
+    };
+
+    const [a, b] = await Promise.all([cache.getOrLoad("k1", loader), cache.getOrLoad("k1", loader)]);
+    expect(a).toBe("value-1");
+    expect(b).toBe("value-1");
+    expect(calls).toBe(1);
+
+    expect(await cache.getOrLoad("k1", loader)).toBe("value-1");
+    expect(calls).toBe(1);
+
+    await cache.getOrLoad("k2", async () => "v2");
+    await cache.getOrLoad("k3", async () => "v3");
+    expect(await cache.getOrLoad("k1", async () => "reloaded")).toBe("reloaded");
+
+    cache.clear();
+    expect(await cache.getOrLoad("k2", async () => "fresh")).toBe("fresh");
   });
 });

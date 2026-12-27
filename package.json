@@ -1,6 +1,6 @@
 {
   "name": "zenith-provider-sdk-root",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "Zenith Media Player Provider SDK & Documentation",
   "type": "module",

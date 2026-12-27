@@ -250,6 +250,31 @@ export async function handleZenithDispatch(requestJson: string): Promise<string>
         break;
       }
 
+      case "GetAccountProfile": {
+        const profile = provider?.getAccountProfile
+          ? await provider.getAccountProfile(context)
+          : { isAuthenticated: false };
+        resultValue = wrapValue("AccountProfileResult", { result: profile });
+        break;
+      }
+
+      case "Authenticate": {
+        if (!provider?.authenticate) {
+          throw new Error("authenticate() is not implemented by provider");
+        }
+        const profile = await provider.authenticate(op.method, op.payload ?? {}, context);
+        resultValue = wrapValue("AccountProfileResult", { result: profile });
+        break;
+      }
+
+      case "Logout": {
+        if (provider?.logout) {
+          await provider.logout(context);
+        }
+        resultValue = wrapValue("UnitResult");
+        break;
+      }
+
       case "ResolveTranslations": {
         if (!provider?.resolveTranslations) {
           throw new Error("Balancer capability not implemented by provider");

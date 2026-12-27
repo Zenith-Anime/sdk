@@ -218,7 +218,7 @@ if (typeof globalThis !== "undefined") {
 
       get href(): string {
         const sp = this.searchParams.toString();
-        const searchStr = sp ? `?${sp}` : this.search;
+        const searchStr = sp ? `?${sp}` : "";
         return `${this.origin}${this.pathname}${searchStr}${this.hash}`;
       }
 

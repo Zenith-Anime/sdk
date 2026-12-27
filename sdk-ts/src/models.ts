@@ -1193,6 +1193,41 @@ export interface SettingItemSpec {
  * }
  * ```
  */
+export type AuthMethod =
+  | "WEB_OAUTH"
+  | "WEBVIEW_COOKIES"
+  | "LOGIN_PASSWORD"
+  | "COOKIES"
+  | "API_TOKEN";
+
+export interface ProviderAuthSpec {
+  methods: AuthMethod[];
+  oauthUrl?: string;
+  webViewUrl?: string;
+  tokenUrl?: string;
+  cookieHint?: string;
+  requiredForSearch?: boolean;
+}
+
+export interface ProviderAuthPayload {
+  login?: string;
+  password?: string;
+  cookies?: string;
+  token?: string;
+  code?: string;
+  params?: Record<string, string>;
+}
+
+export interface ProviderAccountProfile {
+  isAuthenticated: boolean;
+  username?: string | null;
+  displayName?: string | null;
+  avatarUrl?: string | null;
+  statusText?: string | null;
+  method?: AuthMethod | null;
+  profileUrl?: string | null;
+}
+
 export interface PluginManifest {
   /**
    * Unique alphanumeric identifier (1-128 chars, may include `.` `_` `-`).
@@ -1319,6 +1354,11 @@ export interface PluginManifest {
    * Manifest rate limit specification enforced by host broker.
    */
   rateLimit?: ProviderRateLimitSpec;
+
+  /**
+   * Optional declarative authentication specification for providers with user accounts.
+   */
+  auth?: ProviderAuthSpec;
 
   /**
    * Inlined settings schema array.

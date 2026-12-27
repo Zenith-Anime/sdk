@@ -19,6 +19,9 @@ import {
   FilterGroup,
   MediaRef,
   PluginManifest,
+  AuthMethod,
+  ProviderAccountProfile,
+  ProviderAuthPayload,
   ProviderEpisode,
   ProviderMediaStream,
   ProviderStatusInfo,
@@ -152,6 +155,25 @@ export interface ProviderDefinition {
    * Handles an OAuth2 authorization callback (e.g. from `zenith://oauth/<providerId>?code=...`).
    */
   onOAuthCallback?(params: Record<string, string>, context: ProviderContext): Promise<string>;
+
+  /**
+   * Returns the current authenticated account profile (avatar, username, status).
+   */
+  getAccountProfile?(context: ProviderContext): Promise<ProviderAccountProfile>;
+
+  /**
+   * Authenticates using one of the provider's declared auth methods.
+   */
+  authenticate?(
+    method: AuthMethod,
+    payload: ProviderAuthPayload,
+    context: ProviderContext
+  ): Promise<ProviderAccountProfile>;
+
+  /**
+   * Clears stored authentication credentials/session state.
+   */
+  logout?(context: ProviderContext): Promise<void>;
 
   // CATALOG Capability
 

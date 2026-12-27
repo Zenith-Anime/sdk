@@ -1,6 +1,6 @@
 {
   "name": "@zenith-anime/sdk",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Zenith Media Player TypeScript Provider SDK",
   "license": "MIT",
   "repository": {

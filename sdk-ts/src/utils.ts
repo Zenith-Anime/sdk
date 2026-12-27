@@ -853,3 +853,103 @@ export function sha256Hex(input: string | Uint8Array): string {
     .map((n) => n.toString(16).padStart(8, "0"))
     .join("");
 }
+
+/**
+ * Formats a non-ok `FetchResponse` into a human-readable error message.
+ * When the host broker failed before reaching the remote server (DNS, timeout,
+ * manifest host allowlist), returns the underlying broker error instead of a
+ * misleading HTTP status code.
+ */
+export async function formatHttpError(
+  res: {
+    status: number;
+    statusText: string;
+    brokerError?: boolean;
+    headers?: { get(name: string): string | null };
+    text(): Promise<string>;
+  },
+  label?: string
+): Promise<string> {
+  const isBroker =
+    Boolean(res.brokerError) ||
+    res.headers?.get("x-zenith-broker-error") === "true" ||
+    res.status === 0;
+  const prefix = label ? `${label}: ` : "";
+  if (isBroker) {
+    let body = "";
+    try {
+      body = (await res.text()).trim();
+    } catch {
+      body = "";
+    }
+    const detail = body || res.statusText || "Network or broker error";
+    return `${prefix}${detail}`;
+  }
+  return `${prefix}HTTP ${res.status}${res.statusText ? ` (${res.statusText})` : ""}`;
+}
+
+export interface TtlCacheOptions {
+  ttlMs?: number;
+  maxSize?: number;
+}
+
+export interface TtlCache<T> {
+  getOrLoad(key: string, loader: () => Promise<T>): Promise<T>;
+  delete(key: string): void;
+  clear(): void;
+}
+
+/**
+ * In-memory TTL cache with in-flight request deduplication.
+ * Prevents multi-capability providers from firing identical concurrent requests.
+ */
+export function createTtlCache<T>(options: TtlCacheOptions = {}): TtlCache<T> {
+  const ttlMs = options.ttlMs ?? 30_000;
+  const maxSize = options.maxSize ?? 128;
+  const values = new Map<string, { value: T; expiresAt: number }>();
+  const inflight = new Map<string, Promise<T>>();
+
+  return {
+    getOrLoad(key: string, loader: () => Promise<T>): Promise<T> {
+      const now = Date.now();
+      const cached = values.get(key);
+      if (cached && cached.expiresAt > now) {
+        return Promise.resolve(cached.value);
+      }
+      if (cached) {
+        values.delete(key);
+      }
+
+      const pending = inflight.get(key);
+      if (pending) {
+        return pending;
+      }
+
+      const promise = loader()
+        .then((value) => {
+          if (values.size >= maxSize) {
+            const oldestKey = values.keys().next().value;
+            if (oldestKey !== undefined) {
+              values.delete(oldestKey);
+            }
+          }
+          values.set(key, { value, expiresAt: Date.now() + ttlMs });
+          return value;
+        })
+        .finally(() => {
+          inflight.delete(key);
+        });
+
+      inflight.set(key, promise);
+      return promise;
+    },
+    delete(key: string): void {
+      values.delete(key);
+      inflight.delete(key);
+    },
+    clear(): void {
+      values.clear();
+      inflight.clear();
+    },
+  };
+}

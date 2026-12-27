@@ -89,6 +89,8 @@ describe("QuickJS polyfills & CatalogFilters discriminator", () => {
       expect(u.pathname).toBe("/api/v1/search");
       expect(u.searchParams.get("q")).toBe("Frieren");
       expect(u.hash).toBe("#top");
+      u.searchParams.delete("q");
+      expect(u.href).toBe("https://anilibria.top:8443/api/v1/search#top");
     } finally {
       globalThis.URL = origURL;
       globalThis.URLSearchParams = origUSP;

@@ -6,3 +6,4 @@ export * from "./bookmark-importer.js";
 export * from "./package.js";
 export * from "./dispatcher.js";
 export * from "./utils.js";
+export * from "./antibot.js";

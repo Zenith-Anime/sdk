@@ -221,6 +221,22 @@ export interface FetchResponse {
   ok: boolean;
 
   /**
+   * `true` when the response represents a host broker failure (DNS, timeout, allowlist, etc.)
+   * rather than an actual HTTP response from the remote server.
+   */
+  brokerError?: boolean;
+
+  /**
+   * Final URL after any redirects, when available from the host or runtime.
+   */
+  url?: string;
+
+  /**
+   * `true` if the response was the result of at least one HTTP redirect, when available.
+   */
+  redirected?: boolean;
+
+  /**
    * Response headers collection.
    */
   headers: FetchHeaders;
@@ -604,13 +620,24 @@ export class ProviderContext {
       const body = parsed.body ?? "";
       const bodyBase64: string | undefined = parsed.bodyBase64;
       const headers = new FetchHeaders(parsed.headers, parsed.setCookies);
+      const brokerError =
+        Boolean(parsed.brokerError) ||
+        headers.get("x-zenith-broker-error") === "true" ||
+        status === 0;
       const decodeBytes = () =>
         typeof bodyBase64 === "string" ? base64ToBytes(bodyBase64) : new TextEncoder().encode(body);
 
       return {
         status,
-        statusText: status >= 200 && status < 300 ? "OK" : `Error ${status}`,
-        ok: status >= 200 && status < 300,
+        statusText: brokerError
+          ? body || `Broker Error ${status}`
+          : status >= 200 && status < 300
+            ? "OK"
+            : `Error ${status}`,
+        ok: !brokerError && status >= 200 && status < 300,
+        brokerError,
+        ...(typeof parsed.url === "string" ? { url: parsed.url } : {}),
+        ...(typeof parsed.redirected === "boolean" ? { redirected: parsed.redirected } : {}),
         headers,
         async text() {
           return body;
@@ -647,13 +674,20 @@ export class ProviderContext {
       res.headers.forEach((v, k) => {
         headersRecord[k] = v;
       });
-      const headers = new FetchHeaders(headersRecord);
+      const setCookies =
+        typeof (res.headers as any).getSetCookie === "function"
+          ? ((res.headers as any).getSetCookie() as string[])
+          : null;
+      const headers = new FetchHeaders(headersRecord, setCookies);
       const decodeBytes = () => bytes ?? new TextEncoder().encode(text);
 
       return {
         status: res.status,
         statusText: res.statusText,
         ok: res.ok,
+        brokerError: false,
+        url: res.url || resolvedUrl,
+        redirected: res.redirected,
         headers,
         async text() {
           return text;
